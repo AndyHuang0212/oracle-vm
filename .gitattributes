@@ -1,0 +1,2 @@
+# 不轉換換行：.sh、.py 在 Linux 上必須是 LF，vm.bat 必須是 CRLF
+* -text

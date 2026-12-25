@@ -1,0 +1,40 @@
+# 金鑰與密碼
+*.key
+*.ppk
+*.pem
+id_rsa*
+id_ed25519*
+id_ecdsa*
+*.env
+client_secret*.json
+secret*.txt
+
+# VM 上的設定與紀錄（可能有 API 金鑰、玩家或使用者的 Email）
+.mc-defaults.json
+botdata.json
+allowed_emails.txt
+*.log
+
+# WinSCP（WinSCP.ini 存有連線設定）
+WinSCP.ini
+
+# 要上傳到 VM 的網站（可能含密鑰或使用者資料）
+/web/
+
+# 備份（地圖、網站資料）
+*.tar.gz
+
+# 暫存檔
+__pycache__/
+*.pyc
+*.tmp
+~$*
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# vm.bat 第一次執行時自動產生（含 VM 位址）
+vm.conf
+
+# 管理手冊只放在私有版
+VM-Management-Guide.*
