@@ -1,5 +1,7 @@
 # Oracle VM 管理工具
 
+繁體中文 | [English](README.en.md)
+
 在 Windows 上點兩下 `vm.bat`，就能管理 Oracle Cloud 的 Ubuntu VM：架 Minecraft 伺服器和 Discord 通知機器人，也可以上傳並架設有 HTTPS 的網站。
 
 > 文件中的 `203.0.113.10`、`my-site.example.com` 都是範例，請換成你自己的 IP 和網域。`xxx` 代表伺服器資料夾名稱。
