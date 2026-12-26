@@ -2,7 +2,7 @@
 
 繁體中文 | [English](README.en.md)
 
-在 Windows 上點兩下 `vm.bat`，就能管理 Oracle Cloud 的 Ubuntu VM：架 Minecraft 伺服器和 Discord 通知機器人，也可以上傳並架設有 HTTPS 的網站。
+在 Windows 上點兩下 `vm.bat`，就能管理 Oracle Cloud 的 Ubuntu VM：架 Minecraft 伺服器和 Discord 通知機器人，也可以上傳並架設有 HTTPS 的網站，或安裝自己的 VPN。
 
 > 文件中的 `203.0.113.10`、`my-site.example.com` 都是範例，請換成你自己的 IP 和網域。`xxx` 代表伺服器資料夾名稱。
 
@@ -14,6 +14,7 @@
 - [Minecraft 伺服器](#minecraft-伺服器)
 - [Discord 機器人](#discord-機器人)
 - [架設網站](#架設網站)
+- [架設 VPN](#架設-vpn)
 - [疑難排解](#疑難排解)
 - [安全注意事項](#安全注意事項)
 - [授權](#授權)
@@ -55,6 +56,8 @@
 | 25565 | Minecraft |
 | 80、443 | 網站（有架站才需要） |
 
+VPN 要另外加一條協定是 **UDP** 的規則，目的地連接埠 51820（有裝 VPN 才需要）。
+
 安全清單和 VM 內的防火牆都要開，後者由 `vm` 協助設定。不要刪除 22（SSH）的規則，也不要對外開放 25575（RCON）。
 
 ### 3. 初始化
@@ -72,7 +75,7 @@
 | 1 | 開啟 vm 管理終端（直接按 Enter 也可以） |
 | 2 | 上傳整合包、地圖、模組、網站；也可以把檔案拖到 `vm.bat` 上 |
 | 3 | 初始化新 VM |
-| 4 | 更新 VM 上的 `vm.py`、`bot.py` 和 `web` 裡的網站程式，並讓伺服器改用專用帳號執行 |
+| 4 | 更新 VM 上的 `vm.py`、`bot.py` 和 `web` 裡的網站程式與 VPN，並讓伺服器改用專用帳號執行 |
 | 5 | 變更連線設定 |
 | 6 | SSH 命令列 |
 
@@ -88,7 +91,7 @@
 | `m` · `b` | 模組 · 立即備份 |
 | `a` · `e` | 設為使用中 · 管理（連接埠、記憶體、刪除） |
 | `n` · `u` | 新增伺服器 · 上傳／匯入 |
-| `d` · `w` | Discord 機器人 · 網站 |
+| `d` · `w` · `V` | Discord 機器人 · 網站 · VPN（Shift+V） |
 | `p` · `v` · `c` | 效能監測 · VM 記錄 · 維護與清理 |
 | `!` · `R` · `q` | 命令列 · 安全關服後重開 VM · 離開 |
 
@@ -102,7 +105,7 @@
 ├─ backups/          地圖備份
 ├─ *-inbox/          上傳的檔案
 ├─ discord-bots/     Discord 機器人
-├─ web/<名稱>/       網站
+├─ web/<名稱>/       網站、VPN 的安裝檔
 ├─ vm.py  mc-cron.sh
 └─ .mc-active        使用中的伺服器
 ```
@@ -200,6 +203,19 @@ Caddy 會自動申請並續期 HTTPS 憑證。支援三種網站：
 
 本專案不內建任何網站。要部署附 `install.sh` 的網站程式，可以把它的資料夾放進 `vm.bat` 旁邊的 `web/`（`web/<網站名稱>/install.sh`），再按 `4` 上傳；也可以用選單 `2` 上傳資料夾或 zip。`web/` 已列在 `.gitignore`，不會提交。
 
+## 架設 VPN
+
+用自己的 VM 當 VPN（WireGuard），電腦和手機一鍵開關。不需要網域。
+
+1. 到 [vpn](https://github.com/AndyHuang0212/vpn) 專案，把它的 `web/vpn` 資料夾放到 `vm.bat` 旁邊的 `web/vpn`。
+2. 在 Oracle 安全清單新增輸入規則：來源 `0.0.0.0/0`、協定 **UDP**、目的地連接埠 51820。
+3. 用 `vm.bat` 選 `4` 上傳，再到 `vm` 按 `V`（Shift+V），照畫面安裝。
+4. 手機掃描畫面上的 QR code；電腦的設定檔由 `vm.bat` 下載，再匯入 VPN 程式。
+
+之後按 `V` 可以新增、停用、刪除裝置，重新產生設定，看狀態和流量，更新或移除 VPN。Windows 和 Android 程式在 vpn 專案裡。
+
+VPN 裝置連不到 VM 的其他服務，也不影響 Minecraft 和網站。
+
 ## 疑難排解
 
 | 狀況 | 處理 |
@@ -213,12 +229,14 @@ Caddy 會自動申請並續期 HTTPS 憑證。支援三種網站：
 | 斜線指令沒出現 | 檢查 `DISCORD_GUILD_ID`，在 Discord 按 Ctrl+R |
 | Discord 訊息沒進遊戲 | 確認 Message Content Intent 已開啟 |
 | 網站打不開 | 確認網域指向 VM 的公用 IP、安全清單開了 80、443，再到 `vm` 按 `w` 看狀態 |
+| VPN 連不上 | 安全清單要開 **UDP** 51820，再到 `vm` 按 `V` 看狀態和記錄 |
 
 ## 安全注意事項
 
 - `ssh-key.key` 等於 VM 的鑰匙。請妥善備份，放在隨身碟時建議加密。
 - 不要公開 Discord Token、網站的密鑰或 DuckDNS token；外流就立刻重設。
-- `.gitignore` 已排除金鑰、`vm.conf`、`*.env`、`secret*.txt`、`WinSCP.ini` 和 `web/`。提交前仍請檢查 `git status`。
+- VPN 的設定檔和 QR code 含私密金鑰，匯入後就刪除；外流時在 `vm` 按 `V` 重新產生設定。
+- `.gitignore` 已排除金鑰、`vm.conf`、`*.env`、`secret*.txt`、`WinSCP.ini`、`vpn-signing/` 和 `web/`。提交前仍請檢查 `git status`。
 - RCON 只供 VM 內部使用，不要對外開放。
 - 只安裝來源可信的模組與整合包。專用帳號能保護 VM 的其他部分，但保護不了伺服器自己的地圖和設定。
 

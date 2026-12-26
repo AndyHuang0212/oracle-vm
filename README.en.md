@@ -2,7 +2,7 @@
 
 [繁體中文](README.md) | English
 
-Double-click `vm.bat` on Windows to manage an Ubuntu VM on Oracle Cloud: run Minecraft servers and a Discord notification bot, or upload and host websites with HTTPS.
+Double-click `vm.bat` on Windows to manage an Ubuntu VM on Oracle Cloud: run Minecraft servers and a Discord notification bot, upload and host websites with HTTPS, or set up your own VPN.
 
 > `203.0.113.10` and `my-site.example.com` in this document are examples. Replace them with your own IP and domain. `xxx` stands for a server folder name.
 >
@@ -16,6 +16,7 @@ Double-click `vm.bat` on Windows to manage an Ubuntu VM on Oracle Cloud: run Min
 - [Minecraft Servers](#minecraft-servers)
 - [Discord Bot](#discord-bot)
 - [Hosting Websites](#hosting-websites)
+- [Setting Up a VPN](#setting-up-a-vpn)
 - [Troubleshooting](#troubleshooting)
 - [Security Notes](#security-notes)
 - [License](#license)
@@ -57,6 +58,8 @@ Go to Networking → Virtual cloud networks → VCN → Security Lists → Defau
 | 25565 | Minecraft |
 | 80, 443 | Websites (only if you host any) |
 
+A VPN needs one more rule, with **UDP** as the protocol and 51820 as the destination port (only if you install the VPN).
+
 Ports must be open in both the security list and the VM's own firewall; `vm` helps you configure the latter. Do not delete the rule for port 22 (SSH), and do not expose port 25575 (RCON) to the internet.
 
 ### 3. Initialize
@@ -74,7 +77,7 @@ If the connection drops or you enter something wrong, just choose `3` again. Com
 | 1 | Open the vm management terminal (or just press Enter) |
 | 2 | Upload modpacks, maps, mods, or websites; you can also drag files onto `vm.bat` |
 | 3 | Initialize a new VM |
-| 4 | Update `vm.py`, `bot.py`, and the web apps in `web` on the VM, and switch servers to run under the dedicated account |
+| 4 | Update `vm.py`, `bot.py`, and the web apps and VPN in `web` on the VM, and switch servers to run under the dedicated account |
 | 5 | Change connection settings |
 | 6 | SSH command line |
 
@@ -90,7 +93,7 @@ Choose `1` in `vm.bat`, or type `vm` on the VM. Servers keep running after you e
 | `m` · `b` | Mods · Back up now |
 | `a` · `e` | Set as active · Manage (port, memory, delete) |
 | `n` · `u` | New server · Upload / import |
-| `d` · `w` | Discord bot · Websites |
+| `d` · `w` · `V` | Discord bot · Websites · VPN (Shift+V) |
 | `p` · `v` · `c` | Performance monitor · VM logs · Maintenance and cleanup |
 | `!` · `R` · `q` | Command line · Safely stop servers and reboot the VM · Quit |
 
@@ -104,7 +107,7 @@ Choose `1` in `vm.bat`, or type `vm` on the VM. Servers keep running after you e
 ├─ backups/          Map backups
 ├─ *-inbox/          Uploaded files
 ├─ discord-bots/     Discord bot
-├─ web/<name>/       Website
+├─ web/<name>/       Website and VPN installers
 ├─ vm.py  mc-cron.sh
 └─ .mc-active        The active server
 ```
@@ -202,6 +205,19 @@ The `install.sh` specification for web apps is described at the top of `vm.py` (
 
 This project does not include any websites. To deploy a web app that comes with an `install.sh`, put its folder in `web/` next to `vm.bat` (`web/<site name>/install.sh`) and press `4` to upload, or use menu option `2` to upload a folder or zip. `web/` is listed in `.gitignore` and will not be committed.
 
+## Setting Up a VPN
+
+Use your VM as your own VPN (WireGuard) and switch it on or off with one tap on your PC or phone. You don't need a domain.
+
+1. Get the `web/vpn` folder from the [vpn](https://github.com/AndyHuang0212/vpn) project and put it in `web/vpn` next to `vm.bat`.
+2. Add an ingress rule to the Oracle security list: source `0.0.0.0/0`, protocol **UDP**, destination port 51820.
+3. Choose `4` in `vm.bat` to upload it, then press `V` (Shift+V) in `vm` and follow the prompts.
+4. Scan the QR code with your phone. For a PC, `vm.bat` downloads the configuration file, which you then import into the VPN app.
+
+Afterwards, press `V` to add, disable, or delete devices, issue new configurations, check status and traffic, and update or uninstall the VPN. The Windows and Android apps are in the vpn project.
+
+VPN devices can't reach other services on the VM, and Minecraft servers and websites are not affected.
+
 ## Troubleshooting
 
 | Problem | Solution |
@@ -215,12 +231,14 @@ This project does not include any websites. To deploy a web app that comes with 
 | Slash commands don't appear | Check `DISCORD_GUILD_ID`, then press Ctrl+R in Discord |
 | Discord messages don't reach the game | Make sure Message Content Intent is enabled |
 | Website won't open | Check that the domain points to the VM's public IP and that ports 80 and 443 are open in the security list, then press `w` in `vm` to see the status |
+| VPN won't connect | Open **UDP** 51820 in the security list, then press `V` in `vm` to see the status and logs |
 
 ## Security Notes
 
 - `ssh-key.key` is the key to your VM. Back it up carefully, and consider encrypting it if you keep it on a USB drive.
 - Never publish your Discord token, website secrets, or DuckDNS token. If any of them leaks, reset it immediately.
-- `.gitignore` already excludes keys, `vm.conf`, `*.env`, `secret*.txt`, `WinSCP.ini`, and `web/`. Still check `git status` before committing.
+- VPN configuration files and QR codes contain private keys. Delete them after importing; if one leaks, press `V` in `vm` and issue a new configuration.
+- `.gitignore` already excludes keys, `vm.conf`, `*.env`, `secret*.txt`, `WinSCP.ini`, `vpn-signing/`, and `web/`. Still check `git status` before committing.
 - RCON is for use inside the VM only. Do not expose it to the internet.
 - Only install mods and modpacks from sources you trust. The dedicated account protects the rest of the VM, but it cannot protect the server's own maps and settings.
 

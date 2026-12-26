@@ -1,7 +1,7 @@
 <# :
 @echo off
 rem vm.bat - Oracle VM control panel (batch + PowerShell in one file)
-rem Put vm.bat, vm.py, bot.py, ssh-key.key and the web folder (web\<site>\install.sh) in the same folder (USB drive).
+rem Put vm.bat, vm.py, bot.py, ssh-key.key and the web folder (web\<name>\install.sh) in the same folder (USB drive).
 rem Drag files onto vm.bat to upload them to the VM.
 chcp 65001 >nul
 set "VMBAT=%~f0"
@@ -24,7 +24,8 @@ try { $Host.UI.RawUI.WindowTitle = 'Oracle VM 控制面板' } catch {}
 $Codes  = @{ pack = 41; world = 42; mods = 43; web = 44 }
 $Dirs   = @{ pack = 'server-inbox'; world = 'world-inbox'; mods = 'mods-inbox'; web = 'web-inbox' }
 $Labels = @{ pack = '整合包'; world = '地圖'; mods = '模組 .jar'; web = '網站檔案' }
-$WebLocal = Join-Path $Here 'web'   # 和 vm.bat 放在一起的網站程式：web\<網站名稱>\install.sh
+$WebLocal = Join-Path $Here 'web'   # 和 vm.bat 放在一起的網站程式、VPN：web\<名稱>\install.sh
+$DownloadCode = 45                  # vm 請 vm.bat 把 ~/.vm-download 的檔案（VPN 裝置設定檔）下載到電腦
 
 function Say([string]$t, [string]$c = 'Gray') { Write-Host $t -ForegroundColor $c }
 function Wait-Enter { [void](Read-Host '按 Enter 繼續') }
@@ -402,6 +403,42 @@ function Upload-Dropped([string[]]$paths) {
     }
 }
 
+# ───────── 下載 ─────────
+
+# 把 ~/.vm-download 的檔案存到選的資料夾，成功後從 VM 刪除
+function Receive-Files {
+    if (-not (Use-Key)) { Wait-Enter; return }
+    $o = SshOpts
+    $names = @(& ssh -n @o (Target) 'ls -1 ~/.vm-download 2>/dev/null; true' | Where-Object { $_ -match '^[A-Za-z0-9][A-Za-z0-9_.-]*$' })
+    if ($names.Count -eq 0) { Say 'VM 上沒有要下載的檔案。' Yellow; Wait-Enter; return }
+    Say "選擇要把 $($names -join '、') 存到哪裡…（視窗可能在其他視窗後面）" Cyan
+    Add-Type -AssemblyName System.Windows.Forms
+    $owner = New-Object System.Windows.Forms.Form
+    $owner.TopMost = $true
+    $owner.ShowInTaskbar = $false
+    try {
+        $d = New-Object System.Windows.Forms.FolderBrowserDialog
+        $d.Description = '選擇設定檔要存到哪個資料夾'
+        $down = Join-Path $env:USERPROFILE 'Downloads'
+        if (Test-Path -LiteralPath $down) { $d.SelectedPath = $down }
+        if ($d.ShowDialog($owner) -ne [System.Windows.Forms.DialogResult]::OK) { Say '已取消，檔案還在 VM 上。' Yellow; return }
+        $dir = $d.SelectedPath
+    } finally {
+        $owner.Dispose()
+    }
+    foreach ($n in $names) {
+        $dest = Join-Path $dir $n
+        if ((Test-Path -LiteralPath $dest) -and -not (Ask-YesNo "$dest 已經存在，要覆蓋嗎？" $false)) { continue }
+        & scp @o "$(Target):.vm-download/$n" $dest
+        if ($LASTEXITCODE -eq 0) {
+            & ssh -n @o (Target) "rm -f ~/.vm-download/$n"
+            Say "已存到 $dest" Green
+        } else { Say "下載失敗（代碼 $LASTEXITCODE），檔案還在 VM 上" Red }
+    }
+    Say '設定檔含私密金鑰：在 VPN 程式匯入後請刪除，不要傳給別人。' Yellow
+    Wait-Enter
+}
+
 # ───────── vm ─────────
 
 # 開 vm；vm 要求上傳時開選檔案視窗，傳完再開回 vm 並直接進入下一步
@@ -419,6 +456,7 @@ function Start-Vm([string]$after = '', [string]$first = '') {
         $o = SshOpts
         & ssh -t @o (Target) $cmd
         $rc = $LASTEXITCODE
+        if ($rc -eq $DownloadCode) { $after = ''; Receive-Files; continue }
         $kind = ''
         foreach ($k in $Codes.Keys) { if ($Codes[$k] -eq $rc) { $kind = $k } }
         if (-not $kind) { $Script:VmRc = $rc; return }
@@ -468,7 +506,7 @@ function Init-VM([bool]$fresh) {
         if ($LASTEXITCODE -ne 0) { Say 'bot.py 上傳失敗' Red; Wait-Enter; return }
     }
     $apps = Local-Apps
-    if ($apps.Count -eq 0) { Say "$WebLocal 裡沒有網站程式（附 install.sh 的資料夾），這次不處理網站" Yellow }
+    if ($apps.Count -eq 0) { Say "$WebLocal 裡沒有網站程式和 VPN（附 install.sh 的資料夾），這次不處理" Yellow }
     foreach ($d in $apps) {
         Send-App $d
         if (-not $Script:Sent) { Wait-Enter; return }
@@ -522,8 +560,8 @@ while ($true) {
     Say "Oracle VM 控制面板 · $(Target)" Cyan
     Say '  1  開啟 vm 管理終端（直接按 Enter）'
     Say '  2  上傳檔案（整合包、地圖、模組 .jar、網站；也可以把檔案拖到 vm.bat 上）'
-    Say '  3  初始化新 VM（安裝環境、Discord 機器人、排程、網站）'
-    Say '  4  更新 VM 上的 vm.py、bot.py、網站程式（vm.bat 旁的 web 資料夾）'
+    Say '  3  初始化新 VM（安裝環境、Discord 機器人、排程、網站、VPN）'
+    Say '  4  更新 VM 上的 vm.py、bot.py、網站程式與 VPN（vm.bat 旁的 web 資料夾）'
     Say '  5  變更連線設定（IP、帳號、金鑰）'
     Say '  6  SSH 命令列'
     Say '  q  離開'
@@ -547,7 +585,7 @@ while ($true) {
     } elseif ($c -eq '3') {
         Say ''
         Say '初始化會在 VM 上安裝 Java、screen 等套件，設定防火牆、Discord 機器人和自動排程。' Cyan
-        Say '過程中會問：Java 版本、遊戲連接埠、白名單／管理員、Discord Token、頻道 ID、管理員 ID，最後可選擇安裝網站。'
+        Say '過程中會問：Java 版本、遊戲連接埠、白名單／管理員、Discord Token、頻道 ID、管理員 ID，最後可選擇安裝網站和 VPN。'
         Say '已經在用的 VM 也可以再跑一次：做過的步驟會跳過，不會動到伺服器和地圖。'
         if (Ask-YesNo "要初始化 $(Target) 嗎？" $true) { Init-VM $true }
     } elseif ($c -eq '4') {

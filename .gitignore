@@ -2,6 +2,9 @@
 *.key
 *.ppk
 *.pem
+*.jks
+*.keystore
+/vpn-signing/
 id_rsa*
 id_ed25519*
 id_ecdsa*
@@ -18,7 +21,7 @@ allowed_emails.txt
 # WinSCP（WinSCP.ini 存有連線設定）
 WinSCP.ini
 
-# 要上傳到 VM 的網站（可能含密鑰或使用者資料）
+# 要上傳到 VM 的網站和 VPN（可能含密鑰或使用者資料）
 /web/
 
 # 備份（地圖、網站資料）

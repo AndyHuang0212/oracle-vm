@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-vm — Oracle VM 管理終端（在 VM 上執行）：Minecraft 伺服器、Discord 機器人、網站
+vm — Oracle VM 管理終端（在 VM 上執行）：Minecraft 伺服器、Discord 機器人、網站、VPN
 
 用法：python3 ~/vm.py            （安裝 alias 後直接打 vm）
       python3 ~/vm.py --setup    初始化全新的 VM（套件、Discord 機器人、排程、網站），可重複執行
@@ -23,6 +23,9 @@ Discord 機器人：~/discord-bots/ 底下每個有 .service 檔的資料夾當�
         vm.bat 更新時，電腦上刪掉的檔案在 ~/web/<名稱> 也會刪掉；VM 上自己產生的檔案不會動
         <名稱>.caddy 可以有「# service: 服務名稱」（記錄、重啟用）和「# manage: 指令完整路徑」：
         sudo 指令 vm-menu 印出 tab 分隔的管理選單，vm 照著顯示（格式見 app_menu）
+VPN（按 V）：安裝檔和網站程式一樣放在 ~/web/<名稱>，install.sh 開頭的註解有「# vm-kind: vpn」就算 VPN：
+    不需要網域和 Caddy，裝好後寫 /etc/vm-apps/<名稱>.conf，內容同樣是「# service:」和「# manage:」兩行
+    管理指令要交給電腦的檔案（裝置設定檔）放在 ~/.vm-download，vm 會請 vm.bat 下載，下載後刪除
 只用 Python 標準函式庫，不需要安裝任何套件。
 """
 import argparse
@@ -69,6 +72,9 @@ MC_BOT_UNIT = 'mc-discord-bot.service'
 WEB_DIR = os.path.join(HOME, 'web')                     # 每個網站一個資料夾 ~/web/<名稱>
 SITE_INBOX = os.path.join(HOME, 'web-inbox')            # 上傳的網頁檔案（資料夾或 zip），放進 ~/web/<名稱> 前先放這裡
 CADDY_DIR = '/etc/caddy'
+SERVICE_DIR = '/etc/vm-apps'                             # 不是網站的程式（VPN）裝好後的紀錄 <名稱>.conf
+DOWNLOAD_DIR = os.path.join(HOME, '.vm-download')        # 要交給電腦的檔案，vm.bat 下載後刪除
+DOWNLOAD_CODE = 45                                       # 請 vm.bat 下載 DOWNLOAD_DIR 的結束代碼
 WWW_ROOT = '/var/www'                                    # 靜態網站的檔案（Caddy 讀不到家目錄）
 UPLOAD_CODES = {'pack': 41, 'world': 42, 'mods': 43, 'web': 44}
 UPLOAD_DIRS = {'pack': SERVER_INBOX, 'world': WORLD_INBOX, 'mods': INBOX, 'web': SITE_INBOX}
@@ -931,9 +937,38 @@ def app_packages():
         return []
 
 
-def pending_apps():
-    """有安裝檔、還沒裝好（沒有 /etc/caddy/<名稱>.caddy）的網站程式"""
-    return [n for n in app_packages() if not os.path.exists(site_file(n))]
+def pkg_kind(name):
+    """install.sh 開頭註解的「# vm-kind: 種類」；沒有就是網站程式，回傳 ''"""
+    m = re.search(r'^#\s*vm-kind:\s*(\w+)', '\n'.join(read(pkg_install(name)).splitlines()[:30]), re.M)
+    return m.group(1) if m else ''
+
+
+def pending_apps(kind=''):
+    """有安裝檔、還沒裝好的程式：kind 空白 = 網站程式，vpn = VPN"""
+    return [n for n in app_packages() if pkg_kind(n) == kind and not app_installed(n)]
+
+
+def service_file(name):
+    return os.path.join(SERVICE_DIR, f'{name}.conf')
+
+
+class Service:
+    """/etc/vm-apps/<名稱>.conf 描述的程式（VPN）；選單和網站程式共用 app_menu、app_action"""
+
+    def __init__(self, path):
+        self.path = path
+        self.name = os.path.basename(path)[:-len('.conf')]
+        t = read(path)
+        m = re.search(r'^#\s*service:\s*(\S+)', t, re.M)
+        self.service = m.group(1) if m else self.name
+        m = re.search(r'^#\s*manage:\s*(/\S+)', t, re.M)
+        self.manage = os.path.realpath(m.group(1)) if m and root_only(m.group(1)) else ''
+        self.state = sh(['systemctl', 'is-active', self.service], timeout=5)[1].strip()
+        self.status = ''
+
+
+def discover_services():
+    return [Service(p) for p in sorted(glob.glob(os.path.join(SERVICE_DIR, '*.conf')))]
 
 
 def root_only(path):
@@ -958,6 +993,7 @@ def app_menu(x):
          status  摘要文字                         顯示在主畫面和選單標題
          item    名稱  動作  參數  [說明]  [清單參數]
        動作：show 顯示輸出　run 在終端機執行　confirm 確認後執行　input 輸入後執行（空白分隔，取代參數裡的 {}，沒有 {} 就接在後面）
+             ask 和 input 一樣，但在終端機執行（要看完整輸出，例如 QR code）
              pick 從「清單參數」印出的每一行選一個（取代 {}），大寫 Y 確認後在終端機執行　install 執行 install.sh 加上參數
        說明裡的 | 是換行，{} 換成選到的項目；回傳 (摘要, [項目])"""
     if not x.manage:
@@ -970,7 +1006,7 @@ def app_menu(x):
         f = [clean(c) for c in l.split('\t')]
         if f[0] == 'status' and len(f) > 1:
             status = f[1].strip()
-        elif f[0] == 'item' and len(f) >= 4 and f[2] in ('show', 'run', 'confirm', 'input', 'pick', 'install'):
+        elif f[0] == 'item' and len(f) >= 4 and f[2] in ('show', 'run', 'confirm', 'input', 'ask', 'pick', 'install'):
             items.append({'label': f[1], 'act': f[2], 'args': f[3], 'msg': f[4] if len(f) > 4 else '',
                           'list': f[5] if len(f) > 5 else ''})
     return status, items
@@ -1004,7 +1040,12 @@ def pkg_hash(name):
 
 
 def app_installed(name):
-    return os.path.exists(site_file(name))
+    return os.path.exists(service_file(name) if pkg_kind(name) else site_file(name))
+
+
+def app_key(name):
+    """在 vm 哪個按鍵管理"""
+    return 'V' if pkg_kind(name) == 'vpn' else 'w'
 
 
 def app_record(name):
@@ -1150,7 +1191,7 @@ def update_apps(done, out=print):
     for n in app_packages():
         if not app_installed(n):
             if n in done:
-                out(f'{n} 已放進 ~/web/{n}，還沒安裝：在 vm 按 w 安裝')
+                out(f'{n} 已放進 ~/web/{n}，還沒安裝：在 vm 按 {app_key(n)} 安裝')
             continue
         if n not in done and not app_record(n):
             app_mark(n)        # 沒有紀錄（例如手動裝的）：記下現在的版本，不自動更新
@@ -1158,7 +1199,7 @@ def update_apps(done, out=print):
         if n in done or app_outdated(n):
             if app_done(n, run_cmd(install_cmd(n, '--update'))) != 0:
                 bad += 1
-                out(f'{n} 更新失敗；修正後在 vm 按 w → {n} → 更新程式')
+                out(f'{n} 更新失敗；修正後在 vm 按 {app_key(n)} → {n} → 更新程式')
     return bad
 
 
@@ -2432,6 +2473,10 @@ class UploadRequest(Exception):
         self.target = target      # 傳完要處理的伺服器或網站名稱
 
 
+class DownloadRequest(Exception):
+    """請 vm.bat 把 ~/.vm-download 的檔案下載到電腦"""
+
+
 def set_jvm_mem(path, xms, xmx):
     no_link(path)
     lines = [l for l in read(path).splitlines() if not re.match(r'\s*-Xm[sx]', l)]
@@ -2936,6 +2981,8 @@ class App:
         self.cpu = {}
         self.sites = []
         self.pending = []
+        self.services = []
+        self.vpn_pending = []
         self.last = 0
 
     # ---------- 共用 ----------
@@ -2962,6 +3009,10 @@ class App:
                 if x.manage:
                     x.status = app_menu(x)[0]
             self.pending = pending_apps()
+            self.services = discover_services()
+            for x in self.services:
+                x.status = app_menu(x)[0]
+            self.vpn_pending = pending_apps('vpn')
             self._cron_t = time.time()
         self.cpu = self.meter.cpu()
         self.last = time.time()
@@ -3011,8 +3062,8 @@ class App:
             y += 1
             put(scr, y, 2, '按 u 上傳整合包（zip、mrpack、7z、rar），再按 n 建立伺服器', cp(C_INFO))
             y += 1
-        # 伺服器太多、畫面放不下時捲動，選到的那台一定看得到（留空間給機器人、網站、詳細和底下三行）
-        vis = max(1, h - 4 - 6 - bool(self.bots) - bool(self.sites or self.pending))
+        # 伺服器太多、畫面放不下時捲動，選到的那台一定看得到（留空間給機器人、網站、VPN、詳細和底下三行）
+        vis = max(1, h - 4 - 6 - bool(self.bots) - bool(self.sites or self.pending) - bool(self.services or self.vpn_pending))
         top = min(max(0, self.sel - vis + 1), max(0, len(self.servers) - vis))
         for i, s in list(enumerate(self.servers))[top:top + vis]:
             st = s.status()
@@ -3083,6 +3134,22 @@ class App:
             put(scr, y, x, '（w 管理）', curses.A_DIM)
             y += 1
 
+        if self.services or self.vpn_pending:
+            put(scr, y, 1, 'VPN', curses.A_BOLD)
+            x = 12
+            for st in self.services:
+                okk = st.state == 'active'
+                put(scr, y, x, '●' if okk else '○', (cp(C_OK) if okk else cp(C_ERR)) | curses.A_BOLD)
+                txt = st.status or st.name
+                put(scr, y, x + 2, txt, cp(C_INFO))
+                x += dwidth(txt) + 5
+            for n in self.vpn_pending:
+                txt = f'{n} 尚未安裝'
+                put(scr, y, x, txt, cp(C_WARN) | curses.A_BOLD)
+                x += dwidth(txt) + 3
+            put(scr, y, x, '（V 管理，按 Shift+V）', curses.A_DIM)
+            y += 1
+
         s = self.cur()
         hline(scr, y, '詳細')
         y += 1
@@ -3136,13 +3203,15 @@ class App:
         # 上排：選到的伺服器（進入 → 開關 → 查看 → 內容 → 設定）；下排：整台 VM（新增 → 其他服務 → 查看 → 維護 → 系統）
         keybar(scr, h - 2, [('↑↓', '選擇'), ('Enter', '主控台'), ('s', '開服'), ('x', '關服'), ('r', '重啟'), ('t', 'TPS'),
                             ('l', '記錄'), ('m', '模組'), ('b', '備份'), ('a', '使用中'), ('e', '管理')])
-        keybar(scr, h - 1, [('n', '新增'), ('u', '上傳'), ('d', '機器人'), ('w', '網站'), ('p', '效能'), ('v', 'VM記錄'),
+        keybar(scr, h - 1, [('n', '新增'), ('u', '上傳'), ('d', '機器人'), ('w', '網站'), ('V', 'VPN'), ('p', '效能'), ('v', 'VM記錄'),
                             ('c', '維護'), ('!', '命令列'), ('R', '重開VM'), ('q', '離開')])
         scr.refresh()
 
     def loop(self):
         try:
             self._loop()
+        except DownloadRequest:
+            self.exit_code = DOWNLOAD_CODE
         except UploadRequest as u:
             self.exit_code = UPLOAD_CODES[u.kind]
             # 傳完開回 vm 時要用的對象：網頁檔案 → 網站名稱；地圖、模組 → 要求上傳的那台伺服器
@@ -3160,6 +3229,8 @@ class App:
             self.reload()
         else:
             rm(UPLOAD_TARGET)
+            if self.bat:
+                self.offer_download()
         while True:
             if time.time() - self.last >= REFRESH:
                 self.reload()
@@ -3171,7 +3242,7 @@ class App:
             try:
                 if self.dispatch(ch):
                     return
-            except UploadRequest:
+            except (UploadRequest, DownloadRequest):
                 raise
             except Exception as e:  # noqa: BLE001  一個動作出錯不要把整個管理介面關掉
                 notice(self.scr, '發生錯誤', [f'{type(e).__name__}: {e}'[:150], '這個動作沒有完成，管理介面照常運作。'], 3)
@@ -3205,6 +3276,8 @@ class App:
             self.discord_bots()
         elif ch == ord('w'):
             self.website()
+        elif ch == ord('V'):
+            self.vpn()
         elif ch == ord('n'):
             self.new_server()
         elif s is None:
@@ -5039,24 +5112,31 @@ class App:
         if not os.path.isfile(pkg_install(name)):
             notice(self.scr, '安裝網站程式', [f'~/web/{name} 裡沒有 install.sh。'], 2.5)
             return
-        if confirm(self.scr, f'安裝 {name}', [f'會執行 ~/web/{name}/install.sh，照畫面輸入設定（網域等）。',
-                                              '網域要先指向這台 VM，Oracle 安全清單要開 TCP 80、443。', '要開始安裝嗎？']) != 'y':
+        vpn = pkg_kind(name) == 'vpn'
+        need = ['會安裝 WireGuard，照畫面設定連線位址、連接埠和第一台裝置；不需要網域。',
+                '過程中會說明 Oracle 安全清單要開哪個 UDP 連接埠。'] if vpn else \
+            [f'會執行 ~/web/{name}/install.sh，照畫面輸入設定（網域等）。', '網域要先指向這台 VM，Oracle 安全清單要開 TCP 80、443。']
+        if confirm(self.scr, f'安裝 {name}', need + ['要開始安裝嗎？']) != 'y':
             return
         app_done(name, run_term(self.scr, f'安裝 {name}', install_cmd(name)))
         self._cron_t = 0
-        if app_installed(name):
+        if vpn:
+            self.offer_download()
+            if app_installed(name):
+                self.service_menu(Service(service_file(name)))
+        elif app_installed(name):
             self.site_menu(Site(site_file(name)))
 
     def app_after_upload(self, name):
         if not app_installed(name):
             self.app_install(name)
         elif confirm(self.scr, f'更新 {name}', [f'新版已放進 ~/web/{name}。',
-                                                '現在更新嗎？沿用原本的設定和資料，網站會中斷幾秒。']) == 'y':
+                                                '現在更新嗎？沿用原本的設定和資料，會中斷幾秒。']) == 'y':
             app_done(name, run_term(self.scr, f'更新 {name}', install_cmd(name, '--update')))
             self._cron_t = 0
 
     def app_update(self, name):
-        lines = ['更新會沿用原本的設定和資料，網站會中斷幾秒。']
+        lines = ['更新會沿用原本的設定和資料，會中斷幾秒。']
         have = os.path.isfile(pkg_install(name))
         if self.bat:
             keys, hint = 'u', 'u 從電腦上傳新版並更新　其他鍵取消'
@@ -5094,10 +5174,17 @@ class App:
                 if act == 'confirm' and confirm(self.scr, label, msg) != 'y':
                     return
                 run_term(self.scr, f'{x.name} · {label}', ' '.join(shlex.quote(a) for a in cmd + shlex.split(it['args'])))
-            elif act == 'input':
+            elif act in ('input', 'ask'):
                 v = prompt(self.scr, f'{msg[0] if msg else label}（Esc 取消）：')
                 vals = [w for w in re.split(r'[,;\s]+', v or '') if w]
                 if not vals:
+                    return
+                if act == 'ask':
+                    if len(vals) > 1:
+                        notice(self.scr, label, ['名稱裡不能有空白或逗號。'], 2)
+                        return
+                    run_term(self.scr, f'{x.name} · {label}', ' '.join(shlex.quote(a) for a in cmd + fill_args(it['args'], vals)))
+                    self.offer_download()
                     return
                 out = sh(cmd + fill_args(it['args'], vals), timeout=60)[1]
                 notice(self.scr, label, [clean(l) for l in out.splitlines()] or ['完成'], 2.5)
@@ -5114,9 +5201,70 @@ class App:
                            'Y', '按大寫 Y（Shift+Y）確認　其他鍵取消') == 'Y':
                     run_term(self.scr, f'{x.name} · {label}',
                              ' '.join(shlex.quote(a) for a in cmd + fill_args(it['args'], [opts[i]])))
+                    self.offer_download()
         except ValueError as e:   # shlex 解析失敗
             notice(self.scr, label, [f'選單格式有誤：{e}'], 3)
         self._cron_t = 0
+
+    # ---------- VPN ----------
+    def vpn(self):
+        """裝好的直接進管理選單；還沒裝就引導上傳和安裝"""
+        have, pend = discover_services(), pending_apps('vpn')
+        if have or pend:
+            i = 0
+            if len(have) + len(pend) > 1:
+                i = menu(self.scr, 'VPN', [f'{x.name}　{"●" if x.state == "active" else "○"}' for x in have] +
+                         [f'{n}　尚未安裝（~/web/{n}/install.sh）→ 安裝' for n in pend])
+            if i is None:
+                return
+            if i < len(have):
+                self.service_menu(have[i])
+            else:
+                self.app_install(pend[i - len(have)])
+        else:
+            self.offer_upload('web', 'VPN', ['這台 VM 還沒有 VPN。先準備好安裝檔：vpn 專案的 web/vpn 資料夾（裡面有 install.sh），',
+                                             '把它放到電腦上 vm.bat 旁邊的 web/vpn，再用 vm.bat 選 4；或現在上傳這個資料夾。'], 'vpn')
+        self._cron_t = 0
+
+    def service_menu(self, x):
+        while os.path.exists(x.path):
+            x = Service(x.path)
+            x.status, items = app_menu(x)
+            acts = [(it['label'], 'app', it) for it in items]
+            new = '　⚠ 新版還沒套用' if app_outdated(x.name) else ''
+            acts += [('記錄（即時）', 'log', None), ('重新啟動（裝置會在幾秒內自動恢復連線）', 'restart', None),
+                     (f'更新程式（上傳新版，沿用設定）{new}', 'update', None)]
+            state = '執行中' if x.state == 'active' else '沒有在執行（看記錄）'
+            i = menu(self.scr, f'VPN · {x.name}　{state}' + (f'　{x.status}' if x.status else ''), [a[0] for a in acts])
+            if i is None:
+                return
+            _, a, it = acts[i]
+            if a == 'app':
+                self.app_action(x, it)
+            elif a == 'log':
+                self.journal(f'{x.name} 記錄', x.service)
+            elif a == 'restart':
+                rc, out = sh(['sudo', '-n', 'systemctl', 'restart', x.service], timeout=60)
+                notice(self.scr, '重新啟動', ['已重新啟動'] if rc == 0 else [clean(out)[-150:]], 1.5)
+            elif a == 'update':
+                self.app_update(x.name)
+
+    def offer_download(self):
+        """管理指令放了檔案在 ~/.vm-download：請 vm.bat 下載到電腦"""
+        files = listdir(DOWNLOAD_DIR)
+        if not files:
+            return
+        lines = ['　'.join(files), '', '這是裝置的設定檔，含私密金鑰：匯入後請刪除，不要傳給別人。']
+        if not self.bat:
+            notice(self.scr, '設定檔', [f'用 WinSCP 下載 {DOWNLOAD_DIR}/，下載後刪除（要先開啟顯示隱藏檔）；',
+                                       '或改用電腦上的 vm.bat 開 vm，會直接幫你下載。'] + lines, 4)
+            return
+        k = confirm(self.scr, '下載設定檔到這台電腦？', lines, 'yd', 'y 下載　d 不需要，從 VM 刪除　其他鍵之後再說')
+        if k == 'y':
+            raise DownloadRequest
+        if k == 'd':
+            for f in files:
+                rm(os.path.join(DOWNLOAD_DIR, f))
 
     # ---------- 記錄 ----------
     def server_logs(self, s):
@@ -5885,26 +6033,30 @@ def setup():
         warn(f'排程寫入失敗：{err}')
     results.append('自動排程')
 
-    # 8. 網站程式
-    say_step(8, total, '網站程式（可以之後再裝）')
+    # 8. 網站程式、VPN
+    say_step(8, total, '網站程式與 VPN（可以之後再裝）')
     done, errs = merge_packages()
     for e in errs:
         warn(e)
-    info(f'{C.D}自己的網站之後在 vm 按 w → 新增網站；這裡只處理 ~/web 底下附 install.sh 的網站程式{C.E}')
+    info(f'{C.D}自己的網站之後在 vm 按 w → 新增網站；這裡只處理 ~/web 底下附 install.sh 的網站程式和 VPN{C.E}')
     if update_apps(done, warn) == 0:
         for n in app_packages():
             if app_installed(n):
-                ok(f'{n} 已安裝（vm 按 w 管理）')
-    pend = pending_apps()
+                ok(f'{n} 已安裝（vm 按 {app_key(n)} 管理）')
+    pend = pending_apps() + pending_apps('vpn')
     if not pend and not app_packages():
-        info(f'{C.D}沒有網站程式，跳過。{C.E}')
+        info(f'{C.D}沒有網站程式和 VPN，跳過。{C.E}')
     for n in pend:
-        info(f'{n}：安裝前要先準備好它要的設定（網域指向這台 VM、Oracle 安全清單開 TCP 80/443 等）。')
-        if yesno(f'現在安裝 {n} 嗎？（還沒準備好選 n，之後在 vm 按 w 安裝）', False):
+        vpn = pkg_kind(n) == 'vpn'
+        if vpn:
+            info(f'{n}：自己的 VPN（WireGuard），不需要網域；Oracle 安全清單要開一個 UDP 連接埠，安裝時會說明。')
+        else:
+            info(f'{n}：安裝前要先準備好它要的設定（網域指向這台 VM、Oracle 安全清單開 TCP 80/443 等）。')
+        if yesno(f'現在安裝 {n} 嗎？（還沒準備好選 n，之後在 vm 按 {app_key(n)} 安裝）', False):
             if app_done(n, run_cmd(install_cmd(n))) == 0:
-                results.append(f'網站程式 {n}')
+                results.append(f'VPN {n}' if vpn else f'網站程式 {n}')
             else:
-                warn(f'{n} 沒有裝好；修正後在 vm 按 w 再裝一次')
+                warn(f'{n} 沒有裝好；修正後在 vm 按 {app_key(n)} 再裝一次')
 
     # 9. 完成
     say_step(9, total, '完成')
@@ -5916,7 +6068,7 @@ def setup():
   2. 在 vm 按 u 上傳整合包（或把整合包拖到電腦上的 vm.bat）
   3. 按 n 選 zip 建立伺服器 → 選它按 a 設為使用中並開服
   4. 要用舊地圖：按 u → 匯入地圖
-  5. 網站：在 vm 按 w 新增網站
+  5. 網站：在 vm 按 w 新增網站；VPN：在 vm 按 V 安裝和管理裝置
 ''')
     try:
         input('按 Enter 開啟 vm（Ctrl+C 離開）…')
