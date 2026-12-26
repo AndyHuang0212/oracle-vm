@@ -93,8 +93,8 @@ Choose `1` in `vm.bat`, or type `vm` on the VM. Servers keep running after you e
 | `m` · `b` | Mods · Back up now |
 | `a` · `e` | Set as active · Manage (port, memory, delete) |
 | `n` · `u` | New server · Upload / import |
-| `d` · `w` · `V` | Discord bot · Websites · VPN (Shift+V) |
-| `p` · `v` · `c` | Performance monitor · VM logs · Maintenance and cleanup |
+| `d` · `w` · `v` | Discord bot · Websites · VPN |
+| `p` · `V` · `c` | Performance monitor · VM logs (Shift+V) · Maintenance and cleanup |
 | `!` · `R` · `q` | Command line · Safely stop servers and reboot the VM · Quit |
 
 **Do not press Ctrl+C in the console.** It shuts down the server, and the server will not restart automatically.
@@ -211,10 +211,10 @@ Use your VM as your own VPN (WireGuard) and switch it on or off with one tap on 
 
 1. Get the `web/vpn` folder from the [vpn](https://github.com/AndyHuang0212/vpn) project and put it in `web/vpn` next to `vm.bat`.
 2. Add an ingress rule to the Oracle security list: source `0.0.0.0/0`, protocol **UDP**, destination port 51820.
-3. Choose `4` in `vm.bat` to upload it, then press `V` (Shift+V) in `vm` and follow the prompts.
+3. Choose `4` in `vm.bat` to upload it, then press `v` in `vm` and follow the prompts.
 4. Scan the QR code with your phone. For a PC, `vm.bat` downloads the configuration file, which you then import into the VPN app.
 
-Afterwards, press `V` to add, disable, or delete devices, issue new configurations, check status and traffic, and update or uninstall the VPN. The Windows and Android apps are in the vpn project.
+Afterwards, press `v` to add, disable, or delete devices, issue new configurations, check status and traffic, and update or uninstall the VPN. The Windows and Android apps are in the vpn project.
 
 VPN devices can't reach other services on the VM, and Minecraft servers and websites are not affected.
 
@@ -231,13 +231,13 @@ VPN devices can't reach other services on the VM, and Minecraft servers and webs
 | Slash commands don't appear | Check `DISCORD_GUILD_ID`, then press Ctrl+R in Discord |
 | Discord messages don't reach the game | Make sure Message Content Intent is enabled |
 | Website won't open | Check that the domain points to the VM's public IP and that ports 80 and 443 are open in the security list, then press `w` in `vm` to see the status |
-| VPN won't connect | Open **UDP** 51820 in the security list, then press `V` in `vm` to see the status and logs |
+| VPN won't connect | Open **UDP** 51820 in the security list, then press `v` in `vm` to see the status and logs |
 
 ## Security Notes
 
 - `ssh-key.key` is the key to your VM. Back it up carefully, and consider encrypting it if you keep it on a USB drive.
 - Never publish your Discord token, website secrets, or DuckDNS token. If any of them leaks, reset it immediately.
-- VPN configuration files and QR codes contain private keys. Delete them after importing; if one leaks, press `V` in `vm` and issue a new configuration.
+- VPN configuration files and QR codes contain private keys. Delete them after importing; if one leaks, press `v` in `vm` and issue a new configuration.
 - `.gitignore` already excludes keys, `vm.conf`, `*.env`, `secret*.txt`, `WinSCP.ini`, `vpn-signing/`, and `web/`. Still check `git status` before committing.
 - RCON is for use inside the VM only. Do not expose it to the internet.
 - Only install mods and modpacks from sources you trust. The dedicated account protects the rest of the VM, but it cannot protect the server's own maps and settings.

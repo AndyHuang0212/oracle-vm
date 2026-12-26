@@ -91,8 +91,8 @@ VPN 要另外加一條協定是 **UDP** 的規則，目的地連接埠 51820（�
 | `m` · `b` | 模組 · 立即備份 |
 | `a` · `e` | 設為使用中 · 管理（連接埠、記憶體、刪除） |
 | `n` · `u` | 新增伺服器 · 上傳／匯入 |
-| `d` · `w` · `V` | Discord 機器人 · 網站 · VPN（Shift+V） |
-| `p` · `v` · `c` | 效能監測 · VM 記錄 · 維護與清理 |
+| `d` · `w` · `v` | Discord 機器人 · 網站 · VPN |
+| `p` · `V` · `c` | 效能監測 · VM 記錄（Shift+V） · 維護與清理 |
 | `!` · `R` · `q` | 命令列 · 安全關服後重開 VM · 離開 |
 
 **主控台裡不要按 Ctrl+C**，伺服器會關閉，而且不會自動重開。
@@ -209,10 +209,10 @@ Caddy 會自動申請並續期 HTTPS 憑證。支援三種網站：
 
 1. 到 [vpn](https://github.com/AndyHuang0212/vpn) 專案，把它的 `web/vpn` 資料夾放到 `vm.bat` 旁邊的 `web/vpn`。
 2. 在 Oracle 安全清單新增輸入規則：來源 `0.0.0.0/0`、協定 **UDP**、目的地連接埠 51820。
-3. 用 `vm.bat` 選 `4` 上傳，再到 `vm` 按 `V`（Shift+V），照畫面安裝。
+3. 用 `vm.bat` 選 `4` 上傳，再到 `vm` 按 `v`，照畫面安裝。
 4. 手機掃描畫面上的 QR code；電腦的設定檔由 `vm.bat` 下載，再匯入 VPN 程式。
 
-之後按 `V` 可以新增、停用、刪除裝置，重新產生設定，看狀態和流量，更新或移除 VPN。Windows 和 Android 程式在 vpn 專案裡。
+之後按 `v` 可以新增、停用、刪除裝置，重新產生設定，看狀態和流量，更新或移除 VPN。Windows 和 Android 程式在 vpn 專案裡。
 
 VPN 裝置連不到 VM 的其他服務，也不影響 Minecraft 和網站。
 
@@ -229,13 +229,13 @@ VPN 裝置連不到 VM 的其他服務，也不影響 Minecraft 和網站。
 | 斜線指令沒出現 | 檢查 `DISCORD_GUILD_ID`，在 Discord 按 Ctrl+R |
 | Discord 訊息沒進遊戲 | 確認 Message Content Intent 已開啟 |
 | 網站打不開 | 確認網域指向 VM 的公用 IP、安全清單開了 80、443，再到 `vm` 按 `w` 看狀態 |
-| VPN 連不上 | 安全清單要開 **UDP** 51820，再到 `vm` 按 `V` 看狀態和記錄 |
+| VPN 連不上 | 安全清單要開 **UDP** 51820，再到 `vm` 按 `v` 看狀態和記錄 |
 
 ## 安全注意事項
 
 - `ssh-key.key` 等於 VM 的鑰匙。請妥善備份，放在隨身碟時建議加密。
 - 不要公開 Discord Token、網站的密鑰或 DuckDNS token；外流就立刻重設。
-- VPN 的設定檔和 QR code 含私密金鑰，匯入後就刪除；外流時在 `vm` 按 `V` 重新產生設定。
+- VPN 的設定檔和 QR code 含私密金鑰，匯入後就刪除；外流時在 `vm` 按 `v` 重新產生設定。
 - `.gitignore` 已排除金鑰、`vm.conf`、`*.env`、`secret*.txt`、`WinSCP.ini`、`vpn-signing/` 和 `web/`。提交前仍請檢查 `git status`。
 - RCON 只供 VM 內部使用，不要對外開放。
 - 只安裝來源可信的模組與整合包。專用帳號能保護 VM 的其他部分，但保護不了伺服器自己的地圖和設定。

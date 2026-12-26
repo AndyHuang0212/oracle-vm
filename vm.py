@@ -23,7 +23,7 @@ Discord 機器人：~/discord-bots/ 底下每個有 .service 檔的資料夾當�
         vm.bat 更新時，電腦上刪掉的檔案在 ~/web/<名稱> 也會刪掉；VM 上自己產生的檔案不會動
         <名稱>.caddy 可以有「# service: 服務名稱」（記錄、重啟用）和「# manage: 指令完整路徑」：
         sudo 指令 vm-menu 印出 tab 分隔的管理選單，vm 照著顯示（格式見 app_menu）
-VPN（按 V）：安裝檔和網站程式一樣放在 ~/web/<名稱>，install.sh 開頭的註解有「# vm-kind: vpn」就算 VPN：
+VPN（按 v）：安裝檔和網站程式一樣放在 ~/web/<名稱>，install.sh 開頭的註解有「# vm-kind: vpn」就算 VPN：
     不需要網域和 Caddy，裝好後寫 /etc/vm-apps/<名稱>.conf，內容同樣是「# service:」和「# manage:」兩行
     管理指令要交給電腦的檔案（裝置設定檔）放在 ~/.vm-download，vm 會請 vm.bat 下載，下載後刪除
 只用 Python 標準函式庫，不需要安裝任何套件。
@@ -1045,7 +1045,7 @@ def app_installed(name):
 
 def app_key(name):
     """在 vm 哪個按鍵管理"""
-    return 'V' if pkg_kind(name) == 'vpn' else 'w'
+    return 'v' if pkg_kind(name) == 'vpn' else 'w'
 
 
 def app_record(name):
@@ -3147,7 +3147,7 @@ class App:
                 txt = f'{n} 尚未安裝'
                 put(scr, y, x, txt, cp(C_WARN) | curses.A_BOLD)
                 x += dwidth(txt) + 3
-            put(scr, y, x, '（V 管理，按 Shift+V）', curses.A_DIM)
+            put(scr, y, x, '（按 v 管理）', curses.A_DIM)
             y += 1
 
         s = self.cur()
@@ -3203,7 +3203,7 @@ class App:
         # 上排：選到的伺服器（進入 → 開關 → 查看 → 內容 → 設定）；下排：整台 VM（新增 → 其他服務 → 查看 → 維護 → 系統）
         keybar(scr, h - 2, [('↑↓', '選擇'), ('Enter', '主控台'), ('s', '開服'), ('x', '關服'), ('r', '重啟'), ('t', 'TPS'),
                             ('l', '記錄'), ('m', '模組'), ('b', '備份'), ('a', '使用中'), ('e', '管理')])
-        keybar(scr, h - 1, [('n', '新增'), ('u', '上傳'), ('d', '機器人'), ('w', '網站'), ('V', 'VPN'), ('p', '效能'), ('v', 'VM記錄'),
+        keybar(scr, h - 1, [('n', '新增'), ('u', '上傳'), ('d', '機器人'), ('w', '網站'), ('v', 'VPN'), ('p', '效能'), ('V', 'VM記錄'),
                             ('c', '維護'), ('!', '命令列'), ('R', '重開VM'), ('q', '離開')])
         scr.refresh()
 
@@ -3266,7 +3266,7 @@ class App:
             run_term(self.scr, '命令列（輸入 exit 回到管理介面）', 'cd ~; exec bash -i', pause=False)
         elif ch == ord('p'):
             self.perf()
-        elif ch == ord('v'):
+        elif ch == ord('V'):
             self.vm_logs()
         elif ch == ord('R'):
             self.reboot_vm()
@@ -3276,7 +3276,7 @@ class App:
             self.discord_bots()
         elif ch == ord('w'):
             self.website()
-        elif ch == ord('V'):
+        elif ch == ord('v'):
             self.vpn()
         elif ch == ord('n'):
             self.new_server()
@@ -6068,7 +6068,7 @@ def setup():
   2. 在 vm 按 u 上傳整合包（或把整合包拖到電腦上的 vm.bat）
   3. 按 n 選 zip 建立伺服器 → 選它按 a 設為使用中並開服
   4. 要用舊地圖：按 u → 匯入地圖
-  5. 網站：在 vm 按 w 新增網站；VPN：在 vm 按 V 安裝和管理裝置
+  5. 網站：在 vm 按 w 新增網站；VPN：在 vm 按 v 安裝和管理裝置
 ''')
     try:
         input('按 Enter 開啟 vm（Ctrl+C 離開）…')
