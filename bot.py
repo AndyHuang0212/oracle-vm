@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """
-Minecraft ↔ Discord 通知機器人（Forge / 原版 1.20.1）
+Minecraft ↔ Discord 通知機器人
+
+支援版本
+  - TPS（/tps、/status、告警）：Forge、NeoForge，以及 1.20.3 以上的原版與 Fabric
+  - /stats、/top、/seen：26.x 與舊版的地圖資料夾結構
 
 功能
   - 遊戲聊天、加入／離開、達成進度、死亡訊息 → Discord（進度和死亡訊息翻成繁體中文）
