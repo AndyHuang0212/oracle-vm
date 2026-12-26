@@ -41,3 +41,12 @@ vm.conf
 
 # 管理手冊只放在私有版
 VM-Management-Guide.*
+
+# 本機的程式副本與個人設定
+/McMacro.exe
+/VPN-PC/
+/VPN-Android/
+mc_macro_config.json
+
+# 程式沒有用到的圖片
+/icon.png

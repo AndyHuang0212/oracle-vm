@@ -2,7 +2,12 @@
 
 [繁體中文](README.md) | English
 
-Double-click `vm.bat` on Windows to manage an Ubuntu VM on Oracle Cloud: run Minecraft servers and a Discord notification bot, upload and host websites with HTTPS, or set up your own VPN.
+Double-click `vm.bat` on Windows to manage an Ubuntu VM on Oracle Cloud:
+
+- Run Minecraft servers (modpack import, scheduled restarts and backups)
+- Run a Discord notification bot
+- Upload and host websites with HTTPS
+- Set up your own VPN
 
 > `203.0.113.10` and `my-site.example.com` in this document are examples. Replace them with your own IP and domain. `xxx` stands for a server folder name.
 >
@@ -51,16 +56,17 @@ Double-click `vm.bat` on Windows to manage an Ubuntu VM on Oracle Cloud: run Min
 
 ### 2. Open Ports
 
-Go to Networking → Virtual cloud networks → VCN → Security Lists → Default Security List and add ingress rules. Set the source CIDR to `0.0.0.0/0`, choose TCP as the protocol, and leave the source port blank:
+Go to Networking → Virtual cloud networks → VCN → Security Lists → Default Security List and add ingress rules. Set the source CIDR to `0.0.0.0/0` and leave the source port blank:
 
-| Destination port | Purpose |
-|---|---|
-| 25565 | Minecraft |
-| 80, 443 | Websites (only if you host any) |
+| Destination port | Protocol | Purpose |
+|---|---|---|
+| 25565 | TCP | Minecraft |
+| 80, 443 | TCP | Websites (only if you host any) |
+| 51820 | **UDP** | VPN (only if you install it) |
 
-A VPN needs one more rule, with **UDP** as the protocol and 51820 as the destination port (only if you install the VPN).
-
-Ports must be open in both the security list and the VM's own firewall; `vm` helps you configure the latter. Do not delete the rule for port 22 (SSH), and do not expose port 25575 (RCON) to the internet.
+- Ports must be open in both the security list and the VM's own firewall; `vm` helps you configure the latter.
+- Do not delete the rule for port 22 (SSH).
+- Do not expose port 25575 (RCON) to the internet.
 
 ### 3. Initialize
 
@@ -149,13 +155,17 @@ In `vm`, press `c` → `8` to install. Tasks apply only to the active server:
 
 ### Backup and Restore
 
-Backups are stored in `~/backups` and kept for 7 days per server, with at least 3 always retained. Press `b` to back up immediately. To restore or switch maps, use `u` → Import map (匯入地圖). For important maps, download an extra copy to your computer.
+- **Location and retention**: `~/backups`, kept for 7 days per server, with at least 3 always retained.
+- **Back up now**: press `b`.
+- **Restore or switch maps**: `u` → Import map (匯入地圖).
+- For important maps, download an extra copy to your computer.
 
 ## Discord Bot
 
-The bot relays chat, joins and leaves, advancements, deaths, server start / stop, and crash notifications (advancement and death messages are translated into Traditional Chinese). It also sends alerts for low TPS, nearly full disk or memory, website problems, and excessive traffic.
-
-TPS (`/tps`, `/status`, alerts) works with Forge, NeoForge, and vanilla and Fabric 1.20.3 or later. `/stats`, `/top`, and `/seen` support both the 26.x and older map folder structures.
+- **Notifications**: chat, joins and leaves, advancements, deaths, server start / stop, and crashes (advancement and death messages are translated into Traditional Chinese).
+- **Alerts**: low TPS, nearly full disk or memory, website problems, and excessive traffic.
+- **TPS support** (`/tps`, `/status`, alerts): Forge, NeoForge, and vanilla and Fabric 1.20.3 or later.
+- **Player records** (`/stats`, `/top`, `/seen`): both the 26.x and older map folder structures.
 
 ### Creating the Discord Bot
 
@@ -203,7 +213,12 @@ Caddy obtains and renews HTTPS certificates automatically. Three types of websit
 
 The `install.sh` specification for web apps is described at the top of `vm.py` (in Chinese).
 
-This project does not include any websites. To deploy a web app that comes with an `install.sh`, put its folder in `web/` next to `vm.bat` (`web/<site name>/install.sh`) and press `4` to upload, or use menu option `2` to upload a folder or zip. `web/` is listed in `.gitignore` and will not be committed.
+This project does not include any websites. To deploy a web app that comes with an `install.sh`, upload it in either way:
+
+- Put its folder in `web/` next to `vm.bat` (`web/<site name>/install.sh`) and choose `4` in `vm.bat`.
+- Choose `2` in `vm.bat` to upload a folder or zip.
+
+`web/` is listed in `.gitignore` and will not be committed.
 
 ## Setting Up a VPN
 
