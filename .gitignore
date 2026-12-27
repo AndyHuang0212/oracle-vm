@@ -4,6 +4,8 @@
 *.pem
 *.jks
 *.keystore
+*.conf
+signing.properties
 /vpn-signing/
 id_rsa*
 id_ed25519*
