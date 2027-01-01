@@ -13,6 +13,7 @@ id_ecdsa*
 *.env
 client_secret*.json
 secret*.txt
+*recovery-codes*
 
 # VM 上的設定與紀錄（可能有 API 金鑰、玩家或使用者的 Email）
 .mc-defaults.json

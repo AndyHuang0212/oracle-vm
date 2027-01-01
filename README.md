@@ -9,21 +9,7 @@
 - 上傳並架設有 HTTPS 的網站
 - 安裝自己的 VPN
 
-> 文件中的 `203.0.113.10`、`my-site.example.com` 都是範例，請換成你自己的 IP 和網域。`xxx` 代表伺服器資料夾名稱。
-
-## 目錄
-
-- [包含的檔案](#包含的檔案)
-- [快速開始](#快速開始)
-- [vm 管理終端](#vm-管理終端)
-- [Minecraft 伺服器](#minecraft-伺服器)
-- [Discord 機器人](#discord-機器人)
-- [架設網站](#架設網站)
-- [架設 VPN](#架設-vpn)
-- [疑難排解](#疑難排解)
-- [安全注意事項](#安全注意事項)
-- [授權](#授權)
-- [第三方軟體](#第三方軟體)
+> `my-site.example.com` 是範例網域，`xxx` 代表伺服器資料夾名稱，請換成自己的。
 
 ## 包含的檔案
 
@@ -63,8 +49,7 @@
 | 51820 | **UDP** | VPN（有裝 VPN 才需要） |
 
 - 安全清單和 VM 內的防火牆都要開，後者由 `vm` 協助設定。
-- 不要刪除 22（SSH）的規則。
-- 不要對外開放 25575（RCON）。
+- 不要刪除 22（SSH）的規則，也不要對外開放 25575（RCON，只供 VM 內部使用）。
 
 ### 3. 初始化
 
@@ -72,7 +57,7 @@
 2. 點兩下 `vm.bat`，輸入 VM 的 IP、帳號（預設 `ubuntu`）和金鑰檔。設定會存到 `vm.conf`，不用再輸入。
 3. 選 `3` 初始化新 VM，依畫面回答 Java 版本、連接埠、白名單和 Discord 設定。
 
-中途斷線或填錯，再選一次 `3` 即可，做過的步驟會跳過。電腦需要有 Windows 內建的 OpenSSH 用戶端。
+電腦需要有 Windows 內建的 OpenSSH 用戶端。中途斷線或填錯時再選一次 `3`，做過的步驟會跳過。
 
 ### vm.bat 選單
 
@@ -132,9 +117,9 @@
 
 ### 專用帳號
 
-Minecraft、模組和整合包的安裝程式都用 `vm-minecraft` 帳號執行。它沒有 sudo 權限，只能讀寫自己的伺服器資料夾，讀不到 Discord Token、網站資料和備份。帳號由 `vm` 自動建立。
+Minecraft、模組和整合包的安裝程式都用 `vm` 自動建立的 `vm-minecraft` 帳號執行：沒有 sudo 權限，只能讀寫伺服器資料夾，讀不到 Discord Token、網站資料和備份。
 
-- `start.sh`、`backup.sh` 由 `vm` 產生，改過會被換回，原本的留成 `.old`。要改啟動方式請改 `run.sh`。
+- 要改啟動方式請改 `run.sh`。`start.sh`、`backup.sh` 由 `vm` 產生，改過會被換回，原本的留成 `.old`。
 - 從舊版更新：在 `vm.bat` 按 `4`，再把伺服器**完全關服後重新開服**（`x` 再 `s`），只按重啟不會生效。
 - 所有伺服器共用這個帳號，彼此之間沒有隔離。
 
@@ -172,7 +157,7 @@ Minecraft、模組和整合包的安裝程式都用 `vm-minecraft` 帳號執行�
 3. 在同一頁打開 Message Content Intent。
 4. OAuth2 → URL 產生器：選公會安裝，勾 `bot`、`applications.commands`；權限勾檢視頻道、傳送訊息、讀取訊息歷史、新增反應、附加檔案。用產生的網址邀請機器人。
 5. 在 Discord 開啟開發者模式，複製頻道、群組和自己的 ID。
-6. 執行 `vm.bat` 選 `3` 填入，之後要修改用 `vm` → `d` → `6`。
+6. 執行 `vm.bat` 選 `3` 填入；之後要修改，在 `vm` 按 `d` → `6`。
 
 ### 設定（bot.env）
 
@@ -186,7 +171,7 @@ Minecraft、模組和整合包的安裝程式都用 `vm-minecraft` 帳號執行�
 | `AUTO_STOP_MINUTES` | 沒人在線幾分鐘後自動關服，`0` 為關閉 |
 | `WATCH_URLS` | 要監控的網站網址 |
 
-伺服器資料夾和 RCON 設定會由 `vm` 同步，其他選填項目在產生的 `bot.env` 裡都有說明。
+伺服器資料夾和 RCON 設定由 `vm` 同步，其他選填項目的說明在 `bot.env` 裡。
 
 ### 指令
 
@@ -209,27 +194,21 @@ Caddy 會自動申請並續期 HTTPS 憑證。支援三種網站：
 | 本機程式 | 你自己裝好、只聽 `127.0.0.1` 某個埠的程式 |
 | 網站程式 | 資料夾裡有 `install.sh`，由 `vm` 執行安裝和更新 |
 
-網站程式的 `install.sh` 規格寫在 `vm.py` 開頭的說明。
-
-本專案不內建任何網站。要部署附 `install.sh` 的網站程式，任選一種方式上傳：
+本專案不內建任何網站。網站程式的 `install.sh` 規格在 `vm.py` 開頭，上傳方式二選一：
 
 - 把資料夾放進 `vm.bat` 旁邊的 `web/`（`web/<網站名稱>/install.sh`），在 `vm.bat` 選 `4`。
 - 在 `vm.bat` 選 `2`，上傳資料夾或 zip。
 
-`web/` 已列在 `.gitignore`，不會提交。
-
 ## 架設 VPN
 
-用自己的 VM 當 VPN（WireGuard），電腦和手機一鍵開關。不需要網域。
+用自己的 VM 當 VPN（WireGuard），電腦和手機一鍵開關，不需要網域。Windows 和 Android 程式在 [vpn](https://github.com/AndyHuang0212/vpn) 專案。
 
-1. 到 [vpn](https://github.com/AndyHuang0212/vpn) 專案，把它的 `web/vpn` 資料夾放到 `vm.bat` 旁邊的 `web/vpn`。
+1. 把 vpn 專案的 `web/vpn` 資料夾放到 `vm.bat` 旁邊的 `web/vpn`。
 2. 在 Oracle 安全清單新增輸入規則：來源 `0.0.0.0/0`、協定 **UDP**、目的地連接埠 51820。
 3. 用 `vm.bat` 選 `4` 上傳，再到 `vm` 按 `v`，照畫面安裝。
 4. 手機掃描畫面上的 QR code；電腦的設定檔由 `vm.bat` 下載，再匯入 VPN 程式。
 
-之後按 `v` 可以新增、停用、刪除裝置，重新產生設定，看狀態和流量，更新或移除 VPN。Windows 和 Android 程式在 vpn 專案裡。
-
-VPN 裝置連不到 VM 的其他服務，也不影響 Minecraft 和網站。
+之後按 `v` 可以新增、停用、刪除裝置，重新產生設定，看狀態和流量，更新或移除 VPN。VPN 裝置連不到 VM 的其他服務，也不影響 Minecraft 和網站。
 
 ## 疑難排解
 
@@ -252,14 +231,11 @@ VPN 裝置連不到 VM 的其他服務，也不影響 Minecraft 和網站。
 - 不要公開 Discord Token、網站的密鑰或 DuckDNS token；外流就立刻重設。
 - VPN 的設定檔和 QR code 含私密金鑰，匯入後就刪除；外流時在 `vm` 按 `v` 重新產生設定。
 - `.gitignore` 已排除金鑰、`vm.conf`、`*.env`、`secret*.txt`、`WinSCP.ini`、`vpn-signing/` 和 `web/`。提交前仍請檢查 `git status`。
-- RCON 只供 VM 內部使用，不要對外開放。
 - 只安裝來源可信的模組與整合包。專用帳號能保護 VM 的其他部分，但保護不了伺服器自己的地圖和設定。
 
 ## 授權
 
-本專案的程式以 [MIT License](LICENSE) 授權；下列第三方軟體依各自的授權條款。
-
-## 第三方軟體
+本專案的程式以 [MIT License](LICENSE) 授權，第三方軟體依各自的條款：
 
 - [WinSCP](https://winscp.net)：GNU GPL v3，授權全文在 `WinSCP/license.txt`，原始碼可從 [WinSCP 下載頁](https://winscp.net/eng/downloads.php) 或 [GitHub](https://github.com/winscp/winscp) 取得。
 

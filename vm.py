@@ -3147,7 +3147,7 @@ class App:
                 txt = f'{n} 尚未安裝'
                 put(scr, y, x, txt, cp(C_WARN) | curses.A_BOLD)
                 x += dwidth(txt) + 3
-            put(scr, y, x, '（按 v 管理）', curses.A_DIM)
+            put(scr, y, x, '（v 管理）', curses.A_DIM)
             y += 1
 
         s = self.cur()
@@ -3191,7 +3191,7 @@ class App:
                 y += 1
             room = h - y - foot - 1
             if room > 0:
-                put(scr, y, 1, '最新記錄（l 看完整記錄）', curses.A_DIM)
+                put(scr, y, 1, '最新記錄（l 完整記錄）', curses.A_DIM)
                 y += 1
                 for l in tail_lines(s.logfile, room, 200_000):
                     lv = level_of(l)
@@ -3410,7 +3410,7 @@ class App:
             lines += ['會先安全關閉：' + ', '.join(s.name for s in running),
                       '（放停止標記並送出 stop，等存檔完成後才重開）']
         lines += ['開機後只有「使用中的伺服器」會自動開服（要先裝好排程），', '其他伺服器要自己再開。約 1～2 分鐘後再連回來。']
-        if confirm(self.scr, '重開 VM', lines, 'Y', '按大寫 Y（Shift+Y）確認　其他鍵取消') != 'Y':
+        if confirm(self.scr, '重開 VM', lines, 'Y', '大寫 Y 確認　其他鍵取消') != 'Y':
             self.say('已取消重開 VM')
             return
         failed = []
@@ -3523,7 +3523,7 @@ class App:
                 '安裝 6 行 ~/mc-cron.sh 排程（已經有的 vm 排程會換成新版）：',
                 '  台灣 04:50 備份、05:00 重啟、每週一 05:00 清理後重開 VM、06:00 清記錄、開機自動開服',
                 '其他排程會保留。']
-        if confirm(self.scr, '安裝／更新自動排程', show, 'Y', '按大寫 Y（Shift+Y）確認　其他鍵取消') != 'Y':
+        if confirm(self.scr, '安裝／更新自動排程', show, 'Y', '大寫 Y 確認　其他鍵取消') != 'Y':
             self.say('已取消，排程沒有改變')
             return
         if new_active:
@@ -3637,7 +3637,7 @@ class App:
             '2. 選它按 a 設為使用中（排程和 Discord 機器人會跟著切換）',
             '3. 按 s 開服（第一次會比較久），出現 Done 後',
             '4. Enter 進主控台輸入 whitelist add 玩家名稱'] +
-            ([''] + [f'⚠ {n}' for n in notes] if notes else []) + ['', '整合包檔案還留在 ~/server-inbox，確認沒問題後可以在 u 選單刪掉。'],
+            ([''] + [f'⚠ {n}' for n in notes] if notes else []) + ['', '整合包檔案還留在 ~/server-inbox，確認沒問題後可以按 u 刪掉。'],
             '', '按任意鍵返回')
 
     def apply_defaults(self, dest, props):
@@ -3894,9 +3894,9 @@ class App:
             lines.append('・它是使用中的伺服器：會取消使用中（之後選另一台按 a）')
         lines += ['', '刪除後無法復原！']
         if backups:
-            k = confirm(self.scr, '刪除伺服器', lines, 'YK', 'Y 全部刪除（含備份）　K 刪除但保留備份　其他鍵取消（大寫）')
+            k = confirm(self.scr, '刪除伺服器', lines, 'YK', '大寫 Y 全部刪除　大寫 K 保留備份　其他鍵取消')
         else:
-            k = confirm(self.scr, '刪除伺服器', lines, 'Y', '按大寫 Y（Shift+Y）確認　其他鍵取消')
+            k = confirm(self.scr, '刪除伺服器', lines, 'Y', '大寫 Y 確認　其他鍵取消')
         if not k:
             self.say('已取消刪除')
             return False
@@ -3928,7 +3928,7 @@ class App:
         self.reload()
         msg = f'已刪除 {name}'
         if bots:
-            msg += f'；Discord 機器人 {"、".join(bots)} 還在監測它，請選另一台按 a（或 d → 切換監測的伺服器）'
+            msg += f'；Discord 機器人 {"、".join(bots)} 還在監測它，請選另一台按 a（或按 d → 切換監測的伺服器）'
         self.say(msg)
         return True
 
@@ -3974,7 +3974,7 @@ class App:
                         '在電腦上點兩下 vm.bat 開 vm，再按 u → 1，就會跳出選檔案的視窗。',
                         '也可以直接把檔案拖到 vm.bat 上，或用 WinSCP 傳到：',
                         f'  整合包 zip → {SERVER_INBOX}/', f'  地圖 → {WORLD_INBOX}/', f'  模組 → {INBOX}/',
-                        f'  網站檔案 → {SITE_INBOX}/（再到 w 選網站）'], 5)
+                        f'  網站檔案 → {SITE_INBOX}/（再按 w 選網站）'], 5)
                     continue
                 k = menu(self.scr, '要上傳什麼？', [
                     '整合包（zip、mrpack、7z、rar）→ ~/server-inbox，傳完接著新增伺服器',
@@ -4193,12 +4193,12 @@ class App:
         world = os.path.join(s.path, level)
         old = world + '-old'
         lines = [f'來源：{os.path.basename(src)}（{kind}）', f'目的地：{world}', '',
-                 f'目前的 {level}/ 會改名成 {level}-old/（確認沒問題再到 c 維護刪掉）。']
+                 f'目前的 {level}/ 會改名成 {level}-old/（確認沒問題再按 c 刪掉）。']
         if os.path.exists(old):
             lines.append(f'⚠ 已經有 {level}-old/，會先刪掉它。')
         if os.path.isdir(src):
             lines.append('上傳的資料夾會直接搬過去（不會留在 world-inbox）。')
-        if confirm(self.scr, '確認匯入地圖', lines, 'Y', '按大寫 Y（Shift+Y）確認　其他鍵取消') != 'Y':
+        if confirm(self.scr, '確認匯入地圖', lines, 'Y', '大寫 Y 確認　其他鍵取消') != 'Y':
             self.say('已取消匯入地圖')
             return
         box(self.scr, ['正在解壓並檢查地圖…', '檔案大時要等一下。'], '匯入地圖')
@@ -4446,7 +4446,7 @@ class App:
                 moved = []
             if moved:
                 notes.append(f'{len(moved)} 個只在用戶端執行的模組移到 mods-disabled/：' + '、'.join(moved[:4]) +
-                             ('…' if len(moved) > 4 else '') + '（m 可以再啟用）')
+                             ('…' if len(moved) > 4 else '') + '（按 m 可以再啟用）')
 
         try:
             return self.install_loader_into(dest, kind, info, notes)
@@ -5001,7 +5001,7 @@ class App:
                       '要完全移除請看這個網站程式的說明。']
         else:
             lines += [f'程式和 ~/web/{x.name} 不會動' + (f'；要停掉程式：sudo systemctl disable --now {x.service}' if x.service else '') + '。']
-        if confirm(self.scr, '刪除網站', lines, 'Y', '按大寫 Y（Shift+Y）確認　其他鍵取消') != 'Y':
+        if confirm(self.scr, '刪除網站', lines, 'Y', '大寫 Y 確認　其他鍵取消') != 'Y':
             return
         caddy_import(x.name, False)
         sh(['sudo', '-n', 'rm', '-f', x.path])
@@ -5104,7 +5104,7 @@ class App:
             return
         if len(items) > 1:
             notice(self.scr, '更新網頁內容', [f'{SITE_INBOX} 有 {len(items)} 個上傳，先用最新的 {os.path.basename(items[0])}；',
-                                             '其他的之後再選，或用 u → 刪除已上傳的檔案清掉。'], 3)
+                                             '其他的之後再選，或按 u → 刪除已上傳的檔案清掉。'], 3)
         self.site_deploy(x, items[0])
 
     # ---------- 網站程式（附 install.sh） ----------
@@ -5198,7 +5198,7 @@ class App:
                     return
                 show = os.path.basename(opts[i])
                 if confirm(self.scr, label, [l.replace('{}', show) for l in msg] or [f'{label}：{show}？'],
-                           'Y', '按大寫 Y（Shift+Y）確認　其他鍵取消') == 'Y':
+                           'Y', '大寫 Y 確認　其他鍵取消') == 'Y':
                     run_term(self.scr, f'{x.name} · {label}',
                              ' '.join(shlex.quote(a) for a in cmd + fill_args(it['args'], [opts[i]])))
                     self.offer_download()
@@ -5375,19 +5375,19 @@ class App:
         elif script_all == 'Y':
             if script.startswith('echo 沒有'):
                 notice(self.scr, label, msg, 2)
-            elif confirm(self.scr, label, msg + ['', '刪除後無法復原。'], 'Y', '按大寫 Y（Shift+Y）確認　其他鍵取消') == 'Y':
+            elif confirm(self.scr, label, msg + ['', '刪除後無法復原。'], 'Y', '大寫 Y 確認　其他鍵取消') == 'Y':
                 run_term(self.scr, label, script)
         elif script_all is None:
             if confirm(self.scr, label, msg) == 'y':
                 run_term(self.scr, label, script)
         else:
-            k = confirm(self.scr, label, ['要刪除哪些？', '', '7　只刪 7 天以前的（保留最近 7 天）', 'A　全部刪除（Shift+A）'],
+            k = confirm(self.scr, label, ['要刪除哪些？', '', '7　只刪 7 天以前的', 'A　全部刪除（大寫）'],
                         '7A', '7 或 A 選擇　其他鍵取消')
             if k == '7':
                 run_term(self.scr, label + '（保留 7 天）', script)
             elif k == 'A':
                 if confirm(self.scr, '確定全部刪除？', msg + ['', '刪除後無法復原。'], 'Y',
-                           '按大寫 Y（Shift+Y）確認　其他鍵取消') == 'Y':
+                           '大寫 Y 確認　其他鍵取消') == 'Y':
                     run_term(self.scr, label + '（全部刪除）', script_all)
                 else:
                     self.say('已取消')
@@ -5627,7 +5627,7 @@ WantedBy=multi-user.target
 '''
 
 BOT_ENV_EXAMPLE = '''# Minecraft ↔ Discord 機器人設定（格式：名稱=值，不要加空格）
-# 由 vm --setup 產生；之後用 vm → d → 6 編輯
+# 由 vm --setup 產生；之後在 vm 按 d → 6 編輯
 
 # 機器人的 Token（Developer Portal → 機器人 → 重設 Token）
 DISCORD_TOKEN=
@@ -6006,13 +6006,13 @@ def setup():
                     break
             _, active = sh(['systemctl', 'is-active', MC_BOT_UNIT])
             if '已登入 Discord' in log:
-                ok('機器人已上線，開機會自動執行（vm → d 管理）')
+                ok('機器人已上線，開機會自動執行（vm 按 d 管理）')
                 bot_ok = True
             else:
                 warn(f'機器人狀態：{active.strip()}，最後幾行記錄：')
                 for l in log.strip().splitlines()[-6:]:
                     info(f'{C.D}{l}{C.E}')
-                warn('修正後用 vm → d → 5 重開，或重新執行 --setup')
+                warn('修正後在 vm 按 d → 5 重開，或重新執行 --setup')
     results.append('Discord 機器人' + ('（已上線）' if bot_ok else '（未完成）'))
 
     # 7. 排程

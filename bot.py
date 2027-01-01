@@ -2200,7 +2200,7 @@ async def check_urls(alarms: Alarm):
             except Exception:  # noqa: BLE001
                 continue
             alarms.check(f"cert:{host}", days < 14,
-                         f"🔐 **{host} 的 HTTPS 憑證只剩 {days:.0f} 天**，Caddy 應該要自動續期，請在 vm → w 看網站狀態。",
+                         f"🔐 **{host} 的 HTTPS 憑證只剩 {days:.0f} 天**，Caddy 應該要自動續期，請在 vm 按 w 看網站狀態。",
                          f"🔐 {host} 的憑證已更新。", repeat=24 * 3600)
 
 
@@ -2269,7 +2269,7 @@ OCI_COST_HELP = (
     "1. 在 VM 上執行 `~/discord-bots/mc-discord-bot/venv/bin/pip install oci`\n"
     "2. Oracle 主控台 → 身分 → 動態群組：規則 `instance.id = '這台 VM 的 OCID'`\n"
     "3. 身分 → 原則（根區間）新增：`Allow dynamic-group 群組名 to read usage-report in tenancy`\n"
-    "4. bot.env 設 `OCI_COST_ALERT=1`，到 vm → d 重開機器人"
+    "4. bot.env 設 `OCI_COST_ALERT=1`，在 vm 按 d 重開機器人"
 )
 
 
